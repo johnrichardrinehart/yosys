@@ -38,7 +38,11 @@ module SB_IO (
 	reg outena_q;
 
 	// IO tile generates a constant 1'b1 internally if global_cen is not connected
+`ifdef VERILATOR
+	wire clken_pulled = CLOCK_ENABLE;
+`else
 	wire clken_pulled = CLOCK_ENABLE || CLOCK_ENABLE === 1'bz;
+`endif
 	reg  clken_pulled_ri;
 	reg  clken_pulled_ro;
 
