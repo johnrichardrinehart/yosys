@@ -2662,12 +2662,12 @@ module SB_SPRAM256KA (
 	wire off = SLEEP || !POWEROFF;
 	integer i;
 
-	always @(negedge POWEROFF) begin
-		for (i = 0; i <= 16383; i = i+1)
-			mem[i] = 16'bx;
-	end
-
-	always @(posedge CLOCK, posedge off) begin
+	always @(posedge CLOCK, posedge off, negedge POWEROFF) begin
+		if (!POWEROFF) begin
+			for (i = 0; i <= 16383; i = i+1)
+				mem[i] <= 16'bx;
+			DATAOUT <= 0;
+		end else
 		if (off) begin
 			DATAOUT <= 0;
 		end else
