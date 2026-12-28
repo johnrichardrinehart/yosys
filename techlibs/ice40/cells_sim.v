@@ -2473,6 +2473,10 @@ endmodule
 
 // SiliconBlue PLL Cells
 
+/* verilator lint_save */
+/* verilator lint_off UNUSEDSIGNAL */
+/* verilator lint_off UNUSEDPARAM */
+/* verilator lint_off UNDRIVEN */
 (* blackbox *)
 module SB_PLL40_CORE (
 	input   REFERENCECLK,
@@ -2648,6 +2652,7 @@ module SB_WARMBOOT (
 	input S0
 );
 endmodule
+/* verilator lint_restore */
 
 module SB_SPRAM256KA (
 	input [13:0] ADDRESS,
@@ -2714,6 +2719,10 @@ module SB_SPRAM256KA (
 `endif
 endmodule
 
+/* verilator lint_save */
+/* verilator lint_off UNUSEDSIGNAL */
+/* verilator lint_off UNUSEDPARAM */
+/* verilator lint_off UNDRIVEN */
 (* blackbox *)
 module SB_HFOSC(
 	input TRIM0,
@@ -2912,6 +2921,7 @@ module SB_FILTER_50NS(
 	output FILTEROUT
 );
 endmodule
+/* verilator lint_restore */
 
 module SB_IO_I3C (
 	inout  PACKAGE_PIN,
