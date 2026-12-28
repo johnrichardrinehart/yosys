@@ -1,4 +1,7 @@
 `timescale 1ps / 1ps
+/* verilator lint_save */
+/* verilator lint_off DECLFILENAME */
+/* verilator lint_off MULTITOP */
 `define SB_DFF_INIT initial Q = 0;
 // `define SB_DFF_INIT
 
@@ -3554,3 +3557,4 @@ specify
 endspecify
 `endif
 endmodule
+/* verilator lint_restore */
