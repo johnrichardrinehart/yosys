@@ -42,7 +42,7 @@ module SB_IO (
 	reg  clken_pulled_ri;
 	reg  clken_pulled_ro;
 
-	generate if (!NEG_TRIGGER) begin
+	generate if (!NEG_TRIGGER) begin : gen_pos_trig
 		always @(posedge INPUT_CLK)                       clken_pulled_ri <= clken_pulled;
 		always @(posedge INPUT_CLK)  if (clken_pulled)    din_q_0         <= PACKAGE_PIN;
 		always @(negedge INPUT_CLK)  if (clken_pulled_ri) din_q_1         <= PACKAGE_PIN;
@@ -50,7 +50,7 @@ module SB_IO (
 		always @(posedge OUTPUT_CLK) if (clken_pulled)    dout_q_0        <= D_OUT_0;
 		always @(negedge OUTPUT_CLK) if (clken_pulled_ro) dout_q_1        <= D_OUT_1;
 		always @(posedge OUTPUT_CLK) if (clken_pulled)    outena_q        <= OUTPUT_ENABLE;
-	end else begin
+	end else begin : gen_neg_trig
 		always @(negedge INPUT_CLK)                       clken_pulled_ri <= clken_pulled;
 		always @(negedge INPUT_CLK)  if (clken_pulled)    din_q_0         <= PACKAGE_PIN;
 		always @(posedge INPUT_CLK)  if (clken_pulled_ri) din_q_1         <= PACKAGE_PIN;
@@ -82,9 +82,15 @@ module SB_IO (
 	assign D_IN_0 = din_0, D_IN_1 = din_1;
 
 	generate
-		if (PIN_TYPE[5:4] == 2'b01) assign PACKAGE_PIN = dout;
-		if (PIN_TYPE[5:4] == 2'b10) assign PACKAGE_PIN = OUTPUT_ENABLE ? dout : 1'bz;
-		if (PIN_TYPE[5:4] == 2'b11) assign PACKAGE_PIN = outena_q ? dout : 1'bz;
+		if (PIN_TYPE[5:4] == 2'b01) begin : gen_out_const
+			assign PACKAGE_PIN = dout;
+		end
+		if (PIN_TYPE[5:4] == 2'b10) begin : gen_out_en
+			assign PACKAGE_PIN = OUTPUT_ENABLE ? dout : 1'bz;
+		end
+		if (PIN_TYPE[5:4] == 2'b11) begin : gen_out_reg_en
+			assign PACKAGE_PIN = outena_q ? dout : 1'bz;
+		end
 	endgenerate
 `endif
 `ifdef TIMING
@@ -1576,72 +1582,95 @@ module SB_RAM40_4K (
 
 	generate
 		case (WRITE_MODE)
-			0: assign WMASK_I = MASK;
-
-			1: assign WMASK_I = WADDR[   8] == 0 ? 16'b 1010_1010_1010_1010 :
-			                    WADDR[   8] == 1 ? 16'b 0101_0101_0101_0101 : 16'bx;
-
-			2: assign WMASK_I = WADDR[ 9:8] == 0 ? 16'b 1110_1110_1110_1110 :
-			                    WADDR[ 9:8] == 1 ? 16'b 1101_1101_1101_1101 :
-			                    WADDR[ 9:8] == 2 ? 16'b 1011_1011_1011_1011 :
-			                    WADDR[ 9:8] == 3 ? 16'b 0111_0111_0111_0111 : 16'bx;
-
-			3: assign WMASK_I = WADDR[10:8] == 0 ? 16'b 1111_1110_1111_1110 :
-			                    WADDR[10:8] == 1 ? 16'b 1111_1101_1111_1101 :
-			                    WADDR[10:8] == 2 ? 16'b 1111_1011_1111_1011 :
-			                    WADDR[10:8] == 3 ? 16'b 1111_0111_1111_0111 :
-			                    WADDR[10:8] == 4 ? 16'b 1110_1111_1110_1111 :
-			                    WADDR[10:8] == 5 ? 16'b 1101_1111_1101_1111 :
-			                    WADDR[10:8] == 6 ? 16'b 1011_1111_1011_1111 :
-			                    WADDR[10:8] == 7 ? 16'b 0111_1111_0111_1111 : 16'bx;
+			0: begin : gen_wmask_0
+				assign WMASK_I = MASK;
+			end
+			1: begin : gen_wmask_1
+				assign WMASK_I = WADDR[   8] == 0 ? 16'b 1010_1010_1010_1010 :
+				                 WADDR[   8] == 1 ? 16'b 0101_0101_0101_0101 : 16'bx;
+			end
+			2: begin : gen_wmask_2
+				assign WMASK_I = WADDR[ 9:8] == 0 ? 16'b 1110_1110_1110_1110 :
+				                 WADDR[ 9:8] == 1 ? 16'b 1101_1101_1101_1101 :
+				                 WADDR[ 9:8] == 2 ? 16'b 1011_1011_1011_1011 :
+				                 WADDR[ 9:8] == 3 ? 16'b 0111_0111_0111_0111 : 16'bx;
+			end
+			3: begin : gen_wmask_3
+				assign WMASK_I = WADDR[10:8] == 0 ? 16'b 1111_1110_1111_1110 :
+				                 WADDR[10:8] == 1 ? 16'b 1111_1101_1111_1101 :
+				                 WADDR[10:8] == 2 ? 16'b 1111_1011_1111_1011 :
+				                 WADDR[10:8] == 3 ? 16'b 1111_0111_1111_0111 :
+				                 WADDR[10:8] == 4 ? 16'b 1110_1111_1110_1111 :
+				                 WADDR[10:8] == 5 ? 16'b 1101_1111_1101_1111 :
+				                 WADDR[10:8] == 6 ? 16'b 1011_1111_1011_1111 :
+				                 WADDR[10:8] == 7 ? 16'b 0111_1111_0111_1111 : 16'bx;
+			end
 		endcase
 
 		case (READ_MODE)
-			0: assign RMASK_I = 16'b 0000_0000_0000_0000;
-
-			1: assign RMASK_I = RADDR[   8] == 0 ? 16'b 1010_1010_1010_1010 :
-			                    RADDR[   8] == 1 ? 16'b 0101_0101_0101_0101 : 16'bx;
-
-			2: assign RMASK_I = RADDR[ 9:8] == 0 ? 16'b 1110_1110_1110_1110 :
-			                    RADDR[ 9:8] == 1 ? 16'b 1101_1101_1101_1101 :
-			                    RADDR[ 9:8] == 2 ? 16'b 1011_1011_1011_1011 :
-			                    RADDR[ 9:8] == 3 ? 16'b 0111_0111_0111_0111 : 16'bx;
-
-			3: assign RMASK_I = RADDR[10:8] == 0 ? 16'b 1111_1110_1111_1110 :
-			                    RADDR[10:8] == 1 ? 16'b 1111_1101_1111_1101 :
-			                    RADDR[10:8] == 2 ? 16'b 1111_1011_1111_1011 :
-			                    RADDR[10:8] == 3 ? 16'b 1111_0111_1111_0111 :
-			                    RADDR[10:8] == 4 ? 16'b 1110_1111_1110_1111 :
-			                    RADDR[10:8] == 5 ? 16'b 1101_1111_1101_1111 :
-			                    RADDR[10:8] == 6 ? 16'b 1011_1111_1011_1111 :
-			                    RADDR[10:8] == 7 ? 16'b 0111_1111_0111_1111 : 16'bx;
+			0: begin : gen_rmask_0
+				assign RMASK_I = 16'b 0000_0000_0000_0000;
+			end
+			1: begin : gen_rmask_1
+				assign RMASK_I = RADDR[   8] == 0 ? 16'b 1010_1010_1010_1010 :
+				                 RADDR[   8] == 1 ? 16'b 0101_0101_0101_0101 : 16'bx;
+			end
+			2: begin : gen_rmask_2
+				assign RMASK_I = RADDR[ 9:8] == 0 ? 16'b 1110_1110_1110_1110 :
+				                 RADDR[ 9:8] == 1 ? 16'b 1101_1101_1101_1101 :
+				                 RADDR[ 9:8] == 2 ? 16'b 1011_1011_1011_1011 :
+				                 RADDR[ 9:8] == 3 ? 16'b 0111_0111_0111_0111 : 16'bx;
+			end
+			3: begin : gen_rmask_3
+				assign RMASK_I = RADDR[10:8] == 0 ? 16'b 1111_1110_1111_1110 :
+				                 RADDR[10:8] == 1 ? 16'b 1111_1101_1111_1101 :
+				                 RADDR[10:8] == 2 ? 16'b 1111_1011_1111_1011 :
+				                 RADDR[10:8] == 3 ? 16'b 1111_0111_1111_0111 :
+				                 RADDR[10:8] == 4 ? 16'b 1110_1111_1110_1111 :
+				                 RADDR[10:8] == 5 ? 16'b 1101_1111_1101_1111 :
+				                 RADDR[10:8] == 6 ? 16'b 1011_1111_1011_1111 :
+				                 RADDR[10:8] == 7 ? 16'b 0111_1111_0111_1111 : 16'bx;
+			end
 		endcase
 
 		case (WRITE_MODE)
-			0: assign WDATA_I = WDATA;
-
-			1: assign WDATA_I = {WDATA[14], WDATA[14], WDATA[12], WDATA[12],
-			                     WDATA[10], WDATA[10], WDATA[ 8], WDATA[ 8],
-			                     WDATA[ 6], WDATA[ 6], WDATA[ 4], WDATA[ 4],
-			                     WDATA[ 2], WDATA[ 2], WDATA[ 0], WDATA[ 0]};
-
-			2: assign WDATA_I = {WDATA[13], WDATA[13], WDATA[13], WDATA[13],
-			                     WDATA[ 9], WDATA[ 9], WDATA[ 9], WDATA[ 9],
-			                     WDATA[ 5], WDATA[ 5], WDATA[ 5], WDATA[ 5],
-			                     WDATA[ 1], WDATA[ 1], WDATA[ 1], WDATA[ 1]};
-
-			3: assign WDATA_I = {WDATA[11], WDATA[11], WDATA[11], WDATA[11],
-			                     WDATA[11], WDATA[11], WDATA[11], WDATA[11],
-			                     WDATA[ 3], WDATA[ 3], WDATA[ 3], WDATA[ 3],
-			                     WDATA[ 3], WDATA[ 3], WDATA[ 3], WDATA[ 3]};
+			0: begin : gen_wdata_0
+				assign WDATA_I = WDATA;
+			end
+			1: begin : gen_wdata_1
+				assign WDATA_I = {WDATA[14], WDATA[14], WDATA[12], WDATA[12],
+				                  WDATA[10], WDATA[10], WDATA[ 8], WDATA[ 8],
+				                  WDATA[ 6], WDATA[ 6], WDATA[ 4], WDATA[ 4],
+				                  WDATA[ 2], WDATA[ 2], WDATA[ 0], WDATA[ 0]};
+			end
+			2: begin : gen_wdata_2
+				assign WDATA_I = {WDATA[13], WDATA[13], WDATA[13], WDATA[13],
+				                  WDATA[ 9], WDATA[ 9], WDATA[ 9], WDATA[ 9],
+				                  WDATA[ 5], WDATA[ 5], WDATA[ 5], WDATA[ 5],
+				                  WDATA[ 1], WDATA[ 1], WDATA[ 1], WDATA[ 1]};
+			end
+			3: begin : gen_wdata_3
+				assign WDATA_I = {WDATA[11], WDATA[11], WDATA[11], WDATA[11],
+				                  WDATA[11], WDATA[11], WDATA[11], WDATA[11],
+				                  WDATA[ 3], WDATA[ 3], WDATA[ 3], WDATA[ 3],
+				                  WDATA[ 3], WDATA[ 3], WDATA[ 3], WDATA[ 3]};
+			end
 		endcase
 
 		case (READ_MODE)
-			0: assign RDATA = RDATA_I;
-			1: assign RDATA = {1'b0, |RDATA_I[15:14], 1'b0, |RDATA_I[13:12], 1'b0, |RDATA_I[11:10], 1'b0, |RDATA_I[ 9: 8],
-			                   1'b0, |RDATA_I[ 7: 6], 1'b0, |RDATA_I[ 5: 4], 1'b0, |RDATA_I[ 3: 2], 1'b0, |RDATA_I[ 1: 0]};
-			2: assign RDATA = {2'b0, |RDATA_I[15:12], 3'b0, |RDATA_I[11: 8], 3'b0, |RDATA_I[ 7: 4], 3'b0, |RDATA_I[ 3: 0], 1'b0};
-			3: assign RDATA = {4'b0, |RDATA_I[15: 8], 7'b0, |RDATA_I[ 7: 0], 3'b0};
+			0: begin : gen_rdata_0
+				assign RDATA = RDATA_I;
+			end
+			1: begin : gen_rdata_1
+				assign RDATA = {1'b0, |RDATA_I[15:14], 1'b0, |RDATA_I[13:12], 1'b0, |RDATA_I[11:10], 1'b0, |RDATA_I[ 9: 8],
+				                1'b0, |RDATA_I[ 7: 6], 1'b0, |RDATA_I[ 5: 4], 1'b0, |RDATA_I[ 3: 2], 1'b0, |RDATA_I[ 1: 0]};
+			end
+			2: begin : gen_rdata_2
+				assign RDATA = {2'b0, |RDATA_I[15:12], 3'b0, |RDATA_I[11: 8], 3'b0, |RDATA_I[ 7: 4], 3'b0, |RDATA_I[ 3: 0], 1'b0};
+			end
+			3: begin : gen_rdata_3
+				assign RDATA = {4'b0, |RDATA_I[15: 8], 7'b0, |RDATA_I[ 7: 0], 3'b0};
+			end
 		endcase
 	endgenerate
 
@@ -2939,13 +2968,13 @@ module SB_IO_I3C (
 	reg dout_q_0, dout_q_1;
 	reg outena_q;
 
-	generate if (!NEG_TRIGGER) begin
+	generate if (!NEG_TRIGGER) begin : gen_pos_trig
 		always @(posedge INPUT_CLK)  if (CLOCK_ENABLE) din_q_0  <= PACKAGE_PIN;
 		always @(negedge INPUT_CLK)  if (CLOCK_ENABLE) din_q_1  <= PACKAGE_PIN;
 		always @(posedge OUTPUT_CLK) if (CLOCK_ENABLE) dout_q_0 <= D_OUT_0;
 		always @(negedge OUTPUT_CLK) if (CLOCK_ENABLE) dout_q_1 <= D_OUT_1;
 		always @(posedge OUTPUT_CLK) if (CLOCK_ENABLE) outena_q <= OUTPUT_ENABLE;
-	end else begin
+	end else begin : gen_neg_trig
 		always @(negedge INPUT_CLK)  if (CLOCK_ENABLE) din_q_0  <= PACKAGE_PIN;
 		always @(posedge INPUT_CLK)  if (CLOCK_ENABLE) din_q_1  <= PACKAGE_PIN;
 		always @(negedge OUTPUT_CLK) if (CLOCK_ENABLE) dout_q_0 <= D_OUT_0;
@@ -2975,9 +3004,15 @@ module SB_IO_I3C (
 	assign D_IN_0 = din_0, D_IN_1 = din_1;
 
 	generate
-		if (PIN_TYPE[5:4] == 2'b01) assign PACKAGE_PIN = dout;
-		if (PIN_TYPE[5:4] == 2'b10) assign PACKAGE_PIN = OUTPUT_ENABLE ? dout : 1'bz;
-		if (PIN_TYPE[5:4] == 2'b11) assign PACKAGE_PIN = outena_q ? dout : 1'bz;
+		if (PIN_TYPE[5:4] == 2'b01) begin : gen_out_const
+			assign PACKAGE_PIN = dout;
+		end
+		if (PIN_TYPE[5:4] == 2'b10) begin : gen_out_en
+			assign PACKAGE_PIN = OUTPUT_ENABLE ? dout : 1'bz;
+		end
+		if (PIN_TYPE[5:4] == 2'b11) begin : gen_out_reg_en
+			assign PACKAGE_PIN = outena_q ? dout : 1'bz;
+		end
 	endgenerate
 `endif
 endmodule
@@ -3003,13 +3038,13 @@ module SB_IO_OD (
 	reg dout_q_0, dout_q_1;
 	reg outena_q;
 
-	generate if (!NEG_TRIGGER) begin
+	generate if (!NEG_TRIGGER) begin : gen_pos_trig
 		always @(posedge INPUTCLK)  if (CLOCKENABLE) din_q_0  <= PACKAGEPIN;
 		always @(negedge INPUTCLK)  if (CLOCKENABLE) din_q_1  <= PACKAGEPIN;
 		always @(posedge OUTPUTCLK) if (CLOCKENABLE) dout_q_0 <= DOUT0;
 		always @(negedge OUTPUTCLK) if (CLOCKENABLE) dout_q_1 <= DOUT1;
 		always @(posedge OUTPUTCLK) if (CLOCKENABLE) outena_q <= OUTPUTENABLE;
-	end else begin
+	end else begin : gen_neg_trig
 		always @(negedge INPUTCLK)  if (CLOCKENABLE) din_q_0  <= PACKAGEPIN;
 		always @(posedge INPUTCLK)  if (CLOCKENABLE) din_q_1  <= PACKAGEPIN;
 		always @(negedge OUTPUTCLK) if (CLOCKENABLE) dout_q_0 <= DOUT0;
@@ -3039,9 +3074,15 @@ module SB_IO_OD (
 	assign DIN0 = din_0, DIN1 = din_1;
 
 	generate
-		if (PIN_TYPE[5:4] == 2'b01) assign PACKAGEPIN = dout ? 1'bz : 1'b0;
-		if (PIN_TYPE[5:4] == 2'b10) assign PACKAGEPIN = OUTPUTENABLE ? (dout ? 1'bz : 1'b0) : 1'bz;
-		if (PIN_TYPE[5:4] == 2'b11) assign PACKAGEPIN = outena_q ? (dout ? 1'bz : 1'b0) : 1'bz;
+		if (PIN_TYPE[5:4] == 2'b01) begin : gen_out_const
+			assign PACKAGEPIN = dout ? 1'bz : 1'b0;
+		end
+		if (PIN_TYPE[5:4] == 2'b10) begin : gen_out_en
+			assign PACKAGEPIN = OUTPUTENABLE ? (dout ? 1'bz : 1'b0) : 1'bz;
+		end
+		if (PIN_TYPE[5:4] == 2'b11) begin : gen_out_reg_en
+			assign PACKAGEPIN = outena_q ? (dout ? 1'bz : 1'b0) : 1'bz;
+		end
 	endgenerate
 `endif
 endmodule
