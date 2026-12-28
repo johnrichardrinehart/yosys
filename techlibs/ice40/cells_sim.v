@@ -69,8 +69,10 @@ module SB_IO (
 	// work around simulation glitches on dout in DDR mode
 	reg outclk_delayed_1;
 	reg outclk_delayed_2;
+	/* verilator lint_off COMBDLY */
 	always @* outclk_delayed_1 <= OUTPUT_CLK;
 	always @* outclk_delayed_2 <= outclk_delayed_1;
+	/* verilator lint_on COMBDLY */
 
 	always @* begin
 		if (PIN_TYPE[3])
@@ -2962,8 +2964,10 @@ module SB_IO_I3C (
 	// work around simulation glitches on dout in DDR mode
 	reg outclk_delayed_1;
 	reg outclk_delayed_2;
+	/* verilator lint_off COMBDLY */
 	always @* outclk_delayed_1 <= OUTPUT_CLK;
 	always @* outclk_delayed_2 <= outclk_delayed_1;
+	/* verilator lint_on COMBDLY */
 
 	always @* begin
 		if (PIN_TYPE[3])
@@ -3026,8 +3030,10 @@ module SB_IO_OD (
 	// work around simulation glitches on dout in DDR mode
 	reg outclk_delayed_1;
 	reg outclk_delayed_2;
+	/* verilator lint_off COMBDLY */
 	always @* outclk_delayed_1 <= OUTPUTCLK;
 	always @* outclk_delayed_2 <= outclk_delayed_1;
+	/* verilator lint_on COMBDLY */
 
 	always @* begin
 		if (PIN_TYPE[3])
