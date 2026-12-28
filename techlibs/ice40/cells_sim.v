@@ -3164,7 +3164,7 @@ module SB_MAC16 (
 	// Adder Stage
 	wire [23:0] iK_e = {A_SIGNED ? {8{iK[15]}} : 8'b0, iK};
 	wire [23:0] iJ_e = {B_SIGNED ? {8{iJ[15]}} : 8'b0, iJ};
-	assign iL = iG + (iK_e << 8) + (iJ_e << 8) + (iF << 16);
+	assign iL = {16'b0, iG} + ({8'b0, iK_e} << 8) + ({8'b0, iJ_e} << 8) + ({16'b0, iF} << 16);
 
 	// Reg H
 	reg [31:0] rH;
@@ -3182,7 +3182,7 @@ module SB_MAC16 (
 	reg [15:0] rQ;
 	assign iW = TOPADDSUB_UPPERINPUT ? iC : iQ;
 	assign iX = (TOPADDSUB_LOWERINPUT == 0) ? iA : (TOPADDSUB_LOWERINPUT == 1) ? iF : (TOPADDSUB_LOWERINPUT == 2) ? iH[31:16] : {16{iZ[15]}};
-	assign {ACCUMCO, XW} = iX + (iW ^ {16{ADDSUBTOP}}) + HCI;
+	assign {ACCUMCO, XW} = {1'b0, iX} + {1'b0, iW ^ {16{ADDSUBTOP}}} + {16'b0, HCI};
 	assign CO = ACCUMCO ^ ADDSUBTOP;
 	assign iP = OLOADTOP ? iC : XW ^ {16{ADDSUBTOP}};
 	always @(posedge clock, posedge ORSTTOP) begin
@@ -3202,7 +3202,7 @@ module SB_MAC16 (
 	reg [15:0] rS;
 	assign iY = BOTADDSUB_UPPERINPUT ? iD : iS;
 	assign iZ = (BOTADDSUB_LOWERINPUT == 0) ? iB : (BOTADDSUB_LOWERINPUT == 1) ? iG : (BOTADDSUB_LOWERINPUT == 2) ? iH[15:0] : {16{SIGNEXTIN}};
-	assign {LCO, YZ} = iZ + (iY ^ {16{ADDSUBBOT}}) + LCI;
+	assign {LCO, YZ} = {1'b0, iZ} + {1'b0, iY ^ {16{ADDSUBBOT}}} + {16'b0, LCI};
 	assign iR = OLOADBOT ? iD : YZ ^ {16{ADDSUBBOT}};
 	always @(posedge clock, posedge ORSTBOT) begin
 		if (ORSTBOT) begin
