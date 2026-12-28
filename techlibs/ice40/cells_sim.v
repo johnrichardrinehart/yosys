@@ -2223,12 +2223,14 @@ module ICESTORM_LC (
 	wire polarized_clk;
 	assign polarized_clk = CLK ^ NEG_CLK;
 
-	reg o_reg = 1'b0;
+	reg o_reg;
+	initial o_reg = 1'b0;
 	always @(posedge polarized_clk)
 		if (CEN_pu)
 			o_reg <= SR_pd ? SET_NORESET : lut_o;
 
-	reg o_reg_async = 1'b0;
+	reg o_reg_async;
+	initial o_reg_async = 1'b0;
 	always @(posedge polarized_clk, posedge SR_pd)
 		if (SR_pd)
 			o_reg_async <= SET_NORESET;
