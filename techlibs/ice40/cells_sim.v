@@ -65,6 +65,7 @@ module SB_IO (
 			din_0 = PIN_TYPE[0] ? PACKAGE_PIN : din_q_0;
 		din_1 = din_q_1;
 	end
+	wire _unused_ok = &{1'b0, PULLUP, IO_STANDARD != "", dout, outena_q};
 
 	// work around simulation glitches on dout in DDR mode
 	reg outclk_delayed_1;
@@ -1698,6 +1699,7 @@ module SB_RAM40_4K (
 			RDATA_I <= memory[RADDR[7:0]] & ~RMASK_I;
 		end
 	end
+	wire _unused_ok = &{1'b0, RADDR[10:8], WADDR[10:8], MASK, WDATA};
 `endif
 `ifdef TIMING
 `ifdef ICE40_HX
@@ -2958,6 +2960,7 @@ module SB_IO_I3C (
 			din_0 = PIN_TYPE[0] ? PACKAGE_PIN : din_q_0;
 		din_1 = din_q_1;
 	end
+	wire _unused_ok = &{1'b0, PU_ENB, WEAK_PU_ENB, PULLUP, WEAK_PULLUP, IO_STANDARD != "", dout, outena_q};
 
 	// work around simulation glitches on dout in DDR mode
 	reg outclk_delayed_1;
@@ -3022,6 +3025,7 @@ module SB_IO_OD (
 			din_0 = PIN_TYPE[0] ? PACKAGEPIN : din_q_0;
 		din_1 = din_q_1;
 	end
+	wire _unused_ok = &{1'b0, dout, outena_q};
 
 	// work around simulation glitches on dout in DDR mode
 	reg outclk_delayed_1;
